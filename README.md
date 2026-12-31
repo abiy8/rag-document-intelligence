@@ -4,6 +4,24 @@ A document-search and question-answering service with persistent vector retrieva
 
 **Stack:** Python 3.11+, FastAPI, Qdrant, scikit-learn, optional Sentence Transformers / MiniLM, optional Ollama, Docker, pytest.
 
+## Results at a glance
+
+**12/12** relevant documents retrieved in the top 3 with MiniLM, compared with **11/12** for the offline lexical baseline.
+
+| Recorded development benchmark | Lexical (hash) | Semantic (MiniLM) |
+| --- | ---: | ---: |
+| Recall@3 | 91.7% (11/12) | 100% (12/12) |
+| MRR@3 | 0.917 | 1.000 |
+| Expected-answer substring rate | 91.7% | 100% |
+| Unanswerable question correctly abstained | 1/1 | 1/1 |
+| Local p95 query time | 1.27 ms | 24.03 ms |
+
+**Engineering decisions:** deterministic chunking and stable document identifiers, on-disk Qdrant retrieval, optional semantic embeddings, evidence-only answer construction and explicit abstention. The evaluation isolates the retrieval/embedding choice rather than changing the answer generator between runs.
+
+**Reproduce:** [benchmark script](evaluate.py) · [synthetic corpus](examples/documents.json) · [question set](examples/evaluation.json) · [lexical per-case report](reports/evaluation-hash.json) · [semantic per-case report](reports/evaluation-semantic.json) · [behavioral test suite](tests/test_rag.py).
+
+The 2 October 2026 report values were independently recalculated from the 13 checked-in per-question records (12 answerable, 1 unanswerable; six synthetic policy documents). MiniLM recovered the one lexical false abstention, improving Recall@3 by 8.33 percentage points at higher local query latency. Both reports use extractive generation; they do not measure Ollama answer quality, generalization, or production throughput. The four test functions cover persistence/deduplication/deletion, chunking, malformed upload/authentication/API validation and a mocked Ollama request contract.
+
 ## What is implemented
 
 - Text and file ingestion; text extraction for digital PDFs, 150-word chunks with 30-word overlap.
@@ -81,12 +99,3 @@ This is a portfolio implementation with production-oriented components, **not a 
 ## License
 
 Original service code is MIT licensed. Optional pretrained models have their own model-card licenses. Synthetic policy documents are authored demonstration data, not real organization policies.
-
-### Recorded development benchmark (2 October 2026)
-
-| Backend | Recall@3 | MRR@3 | Expected-answer substring rate | Unanswerable abstention |
-| --- | --- | --- | --- | --- |
-| Hashed lexical baseline | 91.7% | 0.917 | 91.7% | 1/1 |
-| MiniLM semantic embeddings | 100% | 1.000 | 100% | 1/1 |
-
-Denominator: twelve answerable questions. The unanswerable set contains only one question, so no broad abstention-quality claim follows from its result. Both evaluations use extractive generation; they do not measure an Ollama model's answer quality.
